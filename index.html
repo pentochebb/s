@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Envoyer un message par webhook</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;450;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0b0d12;
+    --bg-soft:#12151d;
+    --card:#161a24;
+    --card-hi:#1c212e;
+    --line:#262c3a;
+    --text:#eef1f7;
+    --muted:#8a92a6;
+    --faint:#5a6274;
+    --accent:#7c5cff;
+    --accent-2:#22d3ee;
+    --ok:#34d399;
+    --err:#fb7185;
+    --wait:#7c5cff;
+    --radius:18px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-font-smoothing:antialiased}
+  body{
+    font-family:"Inter",system-ui,sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:32px 20px;
+    position:relative;
+    overflow-x:hidden;
+  }
+  body::before,body::after{
+    content:"";
+    position:fixed;
+    border-radius:50%;
+    filter:blur(90px);
+    opacity:.5;
+    z-index:0;
+    pointer-events:none;
+  }
+  body::before{
+    width:420px;height:420px;
+    background:radial-gradient(circle,rgba(124,92,255,.55),transparent 70%);
+    top:-140px;left:-120px;
+  }
+  body::after{
+    width:380px;height:380px;
+    background:radial-gradient(circle,rgba(34,211,238,.4),transparent 70%);
+    bottom:-160px;right:-120px;
+  }
+  .card{
+    position:relative;
+    z-index:1;
+    width:100%;
+    max-width:520px;
+    background:linear-gradient(180deg,var(--card),var(--bg-soft));
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:clamp(26px,5vw,44px);
+    box-shadow:0 30px 80px -30px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.04);
+  }
+  .badge{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    font-size:12px;
+    color:var(--muted);
+    background:var(--card-hi);
+    border:1px solid var(--line);
+    padding:6px 12px;
+    border-radius:999px;
+    margin-bottom:22px;
+  }
+  .dot{
+    width:7px;height:7px;border-radius:50%;
+    background:var(--accent-2);
+    box-shadow:0 0 10px var(--accent-2);
+  }
+  h1{
+    font-family:"Space Grotesk",sans-serif;
+    font-size:clamp(26px,6vw,36px);
+    font-weight:600;
+    line-height:1.05;
+    letter-spacing:-.02em;
+    margin-bottom:10px;
+  }
+  h1 .grad{
+    background:linear-gradient(90deg,var(--accent),var(--accent-2));
+    -webkit-background-clip:text;background-clip:text;
+    -webkit-text-fill-color:transparent;
+  }
+  .sub{color:var(--muted);font-size:14px;line-height:1.5;margin-bottom:32px}
+  .field{margin-bottom:20px}
+  label{
+    display:block;
+    font-size:12.5px;
+    font-weight:500;
+    color:var(--muted);
+    margin-bottom:9px;
+    letter-spacing:.01em;
+  }
+  .control{position:relative}
+  input,textarea,select{
+    width:100%;
+    font-family:inherit;
+    font-size:15px;
+    color:var(--text);
+    background:var(--bg-soft);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:13px 15px;
+    transition:border-color .18s,box-shadow .18s,background .18s;
+  }
+  input::placeholder,textarea::placeholder{color:var(--faint)}
+  input:focus,textarea:focus,select:focus{
+    outline:none;
+    border-color:var(--accent);
+    background:var(--card-hi);
+    box-shadow:0 0 0 4px rgba(124,92,255,.16);
+  }
+  input[type=url]{font-family:"JetBrains Mono",monospace;font-size:13.5px}
+  textarea{min-height:130px;resize:vertical;line-height:1.55}
+  select{
+    appearance:none;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238a92a6' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;
+    background-position:right 16px center;
+    cursor:pointer;
+  }
+  .hint{font-size:12px;color:var(--faint);margin-top:7px}
+  .counter{
+    position:absolute;right:14px;bottom:12px;
+    font-family:"JetBrains Mono",monospace;
+    font-size:11px;color:var(--faint);
+    pointer-events:none;
+  }
+  button{
+    width:100%;
+    font-family:"Space Grotesk",sans-serif;
+    font-size:15px;
+    font-weight:600;
+    letter-spacing:.01em;
+    color:#fff;
+    background:linear-gradient(90deg,var(--accent),#9d7bff);
+    border:none;
+    border-radius:12px;
+    padding:15px;
+    cursor:pointer;
+    margin-top:8px;
+    display:flex;align-items:center;justify-content:center;gap:9px;
+    box-shadow:0 12px 30px -10px rgba(124,92,255,.7);
+    transition:transform .1s,box-shadow .18s,opacity .18s;
+  }
+  button:hover{box-shadow:0 16px 40px -10px rgba(124,92,255,.85);transform:translateY(-1px)}
+  button:active{transform:translateY(0)}
+  button:disabled{opacity:.55;cursor:not-allowed;box-shadow:none;transform:none}
+  button svg{transition:transform .18s}
+  button:hover:not(:disabled) svg{transform:translateX(3px)}
+  .spinner{
+    width:16px;height:16px;border-radius:50%;
+    border:2px solid rgba(255,255,255,.35);
+    border-top-color:#fff;
+    animation:spin .7s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .status{
+    margin-top:20px;
+    font-size:13.5px;
+    line-height:1.5;
+    padding:13px 15px;
+    border-radius:12px;
+    border:1px solid var(--line);
+    display:none;
+    white-space:pre-wrap;
+    word-break:break-word;
+    animation:rise .25s ease;
+  }
+  @keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .status.show{display:block}
+  .status.ok{border-color:rgba(52,211,153,.4);background:rgba(52,211,153,.08);color:var(--ok)}
+  .status.err{border-color:rgba(251,113,133,.4);background:rgba(251,113,133,.08);color:var(--err)}
+  .status.wait{border-color:rgba(124,92,255,.4);background:rgba(124,92,255,.08);color:#b6a3ff}
+  @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+  <main class="card">
+    <span class="badge"><span class="dot"></span>Outil d'envoi</span>
+    <h1>Message vers <span class="grad">webhook</span></h1>
+    <p class="sub">Collez une URL de webhook, écrivez votre message, envoyez.</p>
+
+    <div class="field">
+      <label for="url">URL du webhook</label>
+      <div class="control">
+        <input id="url" type="url" placeholder="https://discord.com/api/webhooks/…" autocomplete="off">
+      </div>
+      <p class="hint">Discord, Slack ou tout endpoint acceptant du JSON.</p>
+    </div>
+
+    <div class="field">
+      <label for="format">Format du message</label>
+      <div class="control">
+        <select id="format">
+          <option value="discord">Discord — content</option>
+          <option value="slack">Slack — text</option>
+          <option value="raw">Générique — message</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="msg">Message</label>
+      <div class="control">
+        <textarea id="msg" placeholder="Votre message ici…" maxlength="2000"></textarea>
+        <span class="counter" id="counter">0 / 2000</span>
+      </div>
+    </div>
+
+    <button id="send">
+      Envoyer le message
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 8h11M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+
+    <div id="status" class="status"></div>
+  </main>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const btn = $("send"), status = $("status"), msg = $("msg"), counter = $("counter");
+
+  msg.addEventListener("input", () => counter.textContent = msg.value.length + " / 2000");
+
+  function show(type, text){
+    status.className = "status show " + type;
+    status.textContent = text;
+  }
+  function setLoading(on){
+    btn.disabled = on;
+    btn.innerHTML = on
+      ? '<span class="spinner"></span> Envoi…'
+      : 'Envoyer le message <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 8h11M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  }
+  function buildBody(fmt, m){
+    if(fmt === "discord") return JSON.stringify({ content: m });
+    if(fmt === "slack")   return JSON.stringify({ text: m });
+    return JSON.stringify({ message: m });
+  }
+
+  btn.addEventListener("click", async () => {
+    const url = $("url").value.trim();
+    const text = msg.value.trim();
+    const fmt = $("format").value;
+
+    if(!url){ show("err", "Entrez d'abord une URL de webhook."); return; }
+    if(!text){ show("err", "Le message est vide."); return; }
+    try { new URL(url); } catch { show("err", "Cette URL n'est pas valide."); return; }
+
+    setLoading(true);
+    show("wait", "Envoi en cours…");
+
+    try {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: buildBody(fmt, text)
+      });
+      if(res.ok){
+        show("ok", "Message envoyé. (statut " + res.status + ")");
+        msg.value = ""; counter.textContent = "0 / 2000";
+      } else {
+        const body = await res.text().catch(() => "");
+        show("err", "Échec — statut " + res.status + (body ? "\n" + body.slice(0,300) : ""));
+      }
+    } catch(e){
+      show("err", "Échec de l'envoi.\n" + e.message +
+        "\n\nSi c'est une erreur CORS, le service du webhook bloque les requêtes navigateur.");
+    } finally {
+      setLoading(false);
+    }
+  });
+</script>
+</body>
+</html>
